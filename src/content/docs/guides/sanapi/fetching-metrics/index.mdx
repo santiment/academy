@@ -503,8 +503,11 @@ Different histogram metrics may have different response types or formats.
     ) {
       labels
       values {
-        ... on FloatList {
-          data
+        ... on DatetimeRangeFloatValueList {
+          data {
+            range
+            value
+          }
         }
       }
     }
