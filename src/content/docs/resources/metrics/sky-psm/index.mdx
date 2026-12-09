@@ -1,0 +1,88 @@
+---
+title: Sky PSM
+author: Filip
+description: Sky Peg Stability Module (PSM) Metrics
+datePublished: 2026-12-09
+dateModified: 2026-12-09
+---
+
+## Description
+The Peg Stability Module (PSM) is a component of the Sky Protocol (formerly MakerDAO) 
+that lets users swap USDC and USDS at a fixed 1:1 rate. When users swap USDC for USDS, 
+USDC flows into the PSM and is held as reserves; when users swap USDS back to USDC, 
+USDC flows out of the PSM. This mechanism helps keep USDS pegged to the US Dollar, and 
+the USDC flows show how demand for USDS changes over time.
+
+Sky PSM metrics:
+* `sky_psm_usdc_inflow` - Amount of USDC flowing into the PSM (USDC swapped for USDS)
+* `sky_psm_usdc_outflow` - Amount of USDC flowing out of the PSM (USDS swapped for USDC)
+* `sky_psm_usdc_net_flow` - Difference between USDC inflow and outflow
+* `sky_psm_usdc_reserves` - Total amount of USDC held in the PSM
+
+---
+
+## Access
+
+[Restricted Access](/metrics/details/access#restricted-access)
+
+---
+
+## Measuring Unit
+
+Amount of USDC
+
+---
+
+## Data Type
+
+[Timeseries Data](/metrics/details/data-type#timeseries-data)
+
+---
+
+## Frequency
+
+[Daily Intervals](/metrics/details/frequency#daily-frequency)
+
+---
+
+## Latency
+
+[On-Chain Latency](/metrics/details/latency#on-chain-latency)
+
+---
+
+## Available Assets
+
+Available for `usds`
+
+---
+
+### SanAPI
+
+USDC flow metrics: `sky_psm_usdc_inflow`, `sky_psm_usdc_outflow` and `sky_psm_usdc_net_flow`
+
+```graphql explorer
+{
+  getMetric(metric: "sky_psm_usdc_net_flow"){
+    timeseriesDataJson(
+      slug: "usds"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
+      interval: "1d")
+  }
+}
+```
+
+USDC reserves metric: `sky_psm_usdc_reserves`
+
+```graphql explorer
+{
+  getMetric(metric: "sky_psm_usdc_reserves"){
+    timeseriesDataJson(
+      slug: "usds"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
+      interval: "1d")
+  }
+}
+```
