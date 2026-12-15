@@ -3,7 +3,7 @@ title: NFT Collection Price
 author: Filip
 description: Daily minimum, maximum, average price in eth and usd, and daily trade count for NFT collections and tokens
 datePublished: 2022-06-17
-dateModified: 2025-04-30
+dateModified: 2026-12-15
 ---
 ## Definition
 
@@ -11,8 +11,18 @@ NFT Collection Price is a set of metrics that represent prices and the number of
 for NFT collections and tokens. Based on the collection address and interval, users can
 fetch data for minimum, maximum, and average prices in ETH and USD for an NFT collection
 with that address. They can also fetch the number of trades for a given NFT collection.
-Based on the collection address and token ID, users can fetch all the prices for that
-NFT token.
+
+The token-level metrics, `nft_token_id_price` and `nft_token_id_price_usd`, track the price
+of individual NFTs, each identified by its collection address and token ID. For collections
+[labeled by Santiment](/labels/nft-collection), every completed trade on Ethereum paid in ETH
+or WETH adds one data point per traded token, holding the price paid in that trade:
+
+- `nft_token_id_price` - the trade price in ETH
+- `nft_token_id_price_usd` - the trade price in USD, converted with the latest ETH price
+available at the time of the trade
+
+If several NFTs are sold in a single trade, the total trade amount is assigned to each of
+them, and is not split between the tokens.
 
 ## Access
 
@@ -63,6 +73,8 @@ The following metrics are available:
 - nft_collection_max_price_usd
 - nft_collection_avg_price_usd
 - nft_collection_trades_count
+- nft_token_id_price
+- nft_token_id_price_usd
 
 ```graphql explorer
 {
