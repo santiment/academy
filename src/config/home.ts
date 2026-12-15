@@ -43,12 +43,6 @@ export const GUIDES = [
     icon: 'Sanbase',
   },
   {
-    title: 'Santiment Queries',
-    href: '/santiment-queries/',
-    icon: 'Sanqueries',
-    description: 'Our database explorer<br />& research tool',
-  },
-  {
     title: 'SanAPI',
     href: '/sanapi/',
     icon: 'SanAPI',
