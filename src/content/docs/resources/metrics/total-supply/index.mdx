@@ -3,7 +3,7 @@ title: Total Supply
 author: Ante
 description: Total Supply Metrics
 datePublished: 2023-12-07
-dateModified: 2025-04-30
+dateModified: 2026-12-15
 ---
 
 
@@ -22,6 +22,11 @@ depression or euphoria stage. If a token is breaking all-time highs, every holde
 so the metric value is 100%. On the other hand, in bear markets more than
 half of tokens are usually in loss, so the metric value drops below 50%.
 
+Miners Total Supply is the total amount of coins held by miner addresses. An address is
+labeled as a miner if it has received a block reward, i.e. the first transaction in a block.
+The metric rises when miner addresses accumulate coins and falls when they move coins to
+other addresses, for example to sell them.
+
 ---
 
 ## Access
@@ -32,7 +37,7 @@ half of tokens are usually in loss, so the metric value drops below 50%.
 
 ## Measuring Unit
 
-- `total_supply` and `total_supply_in_profit` - Token/Coin amount
+- `total_supply`, `total_supply_in_profit` and `miners_total_supply` - Token/Coin amount
 - `percent_of_total_supply_in_profit` - Percentage
 
 ---
@@ -59,7 +64,8 @@ half of tokens are usually in loss, so the metric value drops below 50%.
 
 Available for [these assets](<https://api.santiment.net/graphiql?variables=&query=%7B%0A%20%20getMetric(metric%3A%20%22total_supply%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
 
-> Note: All metrics are available for the same set of assets.
+> Note: All metrics are available for the same set of assets, except `miners_total_supply`,
+> which is available for `bitcoin`, `bitcoin-cash`, `dogecoin` and `litecoin`.
 
 ---
 
@@ -110,6 +116,23 @@ Percent of Supply in Profit is available under the `percent_of_total_supply_in_p
       }
       from: "2023-11-01T00:00:00Z"
       to: "2023-12-01T00:00:00Z"
+      interval: "1d"
+    )
+  }
+}
+```
+
+Miners Total Supply is available under the `miners_total_supply` name.
+
+```graphql explorer
+{
+  getMetric(metric: "miners_total_supply") {
+    timeseriesDataJson(
+      selector: {
+        slug: "bitcoin"
+      }
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
       interval: "1d"
     )
   }
