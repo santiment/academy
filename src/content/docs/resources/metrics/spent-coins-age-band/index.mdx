@@ -3,7 +3,7 @@ title: Spent Coins Age Band
 author: Ante
 description: The distribution by age of coins spent on a given day
 datePublished: 2022-06-01
-dateModified: 2025-04-30
+dateModified: 2026-12-15
 ---
 
 
@@ -14,6 +14,12 @@ spent on a given day by the age of coins. In addition to absolute values, there
 is a percentage type of this metric, which shows the relative share of coins in a
 given interval in relation to the total amount of coins spent on a given day.
 Assigning age to coins/tokens is done according to the [coin-age model](/metrics/details/stack-coin-age-model).
+
+Age Distribution shows the same kind of data as a histogram, without fixed age bands. It takes
+the coins spent in the selected period and groups them by the date they were acquired, i.e. the
+last time they moved before that. For example, it can show how many of the coins spent today were
+acquired on a specific day last year. Only coins acquired before the start of the period are
+counted.
 
 ---
 
@@ -31,19 +37,22 @@ Assigning age to coins/tokens is done according to the [coin-age model](/metrics
 
 ## Measuring Unit
 
-Token/Coin amount and % between 0 and 100
+- `spent_coins_age_band_<interval>` and `age_distribution` - Token/Coin amount
+- `percent_of_spent_coins_age_band_<interval>` - % between 0 and 100
 
 ---
 
 ## Data Type
 
-[Timeseries Data](/metrics/details/data-type#timeseries-data)
+- `spent_coins_age_band_<interval>` and `percent_of_spent_coins_age_band_<interval>` - [Timeseries Data](/metrics/details/data-type#timeseries-data)
+- `age_distribution` - [Histogram Data](/metrics/details/data-type#histogram-data)
 
 ---
 
 ## Frequency
 
-[Daily Intervals](/metrics/details/frequency#daily-frequency)
+- `spent_coins_age_band_<interval>` and `percent_of_spent_coins_age_band_<interval>` - [Daily Intervals](/metrics/details/frequency#daily-frequency)
+- `age_distribution` - [Five-Minute Intervals](/metrics/details/frequency#five-minute-frequency)
 
 ---
 
@@ -55,14 +64,17 @@ Token/Coin amount and % between 0 and 100
 
 ## Available Assets
 
-Available for [these
+Spent Coins Age Band metrics are available for [these
 assets](<https://api.santiment.net/graphiql?variables=&query=%7B%0A%20%20getMetric(metric%3A%20%22spent_coins_age_band_0d_to_1d%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
+
+Age Distribution is available for [these
+assets](<https://api.santiment.net/graphiql?variables=&query=%7B%0A%20%20getMetric(metric%3A%20%22age_distribution%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
 
 ---
 
 ## SanAPI
 
-Available under `spent_coins_age_band_<interval>` and `percent_of_spent_coins_age_band_<interval>` names.
+Spent Coins Age Band metrics are available under `spent_coins_age_band_<interval>` and `percent_of_spent_coins_age_band_<interval>` names.
 
 ```graphql explorer
 {
@@ -76,6 +88,36 @@ Available under `spent_coins_age_band_<interval>` and `percent_of_spent_coins_ag
   }
 }
 ```
+
+Age Distribution is available under the `age_distribution` name.
+
+```graphql explorer
+{
+  getMetric(metric: "age_distribution") {
+    histogramData(
+      slug: "bitcoin"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-02T00:00:00Z"
+      interval: "1d"
+      limit: 10
+    ) {
+      values {
+        ... on DatetimeRangeFloatValueList {
+          data {
+            range
+            value
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+In the response, `range` is the period in which the coins were acquired and `value` is the amount
+of those coins that was spent between `from` and `to`. The `interval` sets the length of each
+range. The ranges are sorted by `value`, largest first, and `limit` sets how many of them are
+returned (20 by default).
 
 ## Full List of Metrics
 

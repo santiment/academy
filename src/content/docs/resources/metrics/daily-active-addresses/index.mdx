@@ -14,7 +14,7 @@ description: Number of unique addresses participating in transactions during one
 #
 # REF sanbase2/lib/sanbase/clickhouse/metric
 datePublished: 2019-11-21
-dateModified: 2025-04-30
+dateModified: 2026-12-15
 ---
 
 ## Definition
@@ -24,6 +24,12 @@ asset in any given day. Each address is counted only once for the day, regardles
 senders and the receivers of the asset are counted.
 
 ![Daily Active Addresses for Bitcoin](bitcoin-daa.png)
+
+Daily Network Active Addresses is the number of distinct addresses that signed at least one
+successful transaction on the network in any given day. Each address is counted only once for
+the day. Unlike Daily Active Addresses, it is not limited to transfers of a given asset: any
+successful transaction counts, for example a swap or another smart contract call. Addresses that
+only receive funds are not counted, because they do not sign the transaction.
 
 ## Access
 
@@ -60,11 +66,14 @@ Non-negative number of addresses
 Available for [these
 assets](<https://api.santiment.net/graphiql?variables=&query=%7B%0A%20%20getMetric(metric%3A%20%22daily_active_addresses%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
 
+> Note: `daily_network_active_addresses` is available only for `solana`, with data since
+> December 31, 2024.
+
 ---
 
 ## API
 
-Available under the `daily_active_addresses` name.
+Daily Active Addresses is available under the `daily_active_addresses` name.
 
 ```graphql explorer
 {
@@ -73,6 +82,21 @@ Available under the `daily_active_addresses` name.
       slug: "santiment"
       from: "2020-01-01T00:00:00Z"
       to: "2020-01-07T00:00:00Z"
+      interval: "1d"
+    )
+  }
+}
+```
+
+Daily Network Active Addresses is available under the `daily_network_active_addresses` name.
+
+```graphql explorer
+{
+  getMetric(metric: "daily_network_active_addresses") {
+    timeseriesDataJson(
+      slug: "solana"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
       interval: "1d"
     )
   }

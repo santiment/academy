@@ -3,7 +3,7 @@ title: MakerDAO Protocol
 author: Filip & David U.
 description: MakerDAO Protocol Metrics
 datePublished: 2023-01-01
-dateModified: 2026-02-12
+dateModified: 2026-12-08
 ---
 
 ## Description
@@ -22,6 +22,14 @@ Action metrics:
 * `makerdao_action_repayments_usd` - Amount of repaid tokens in USD
 * `makerdao_action_repayments_filtered` - Amount of repaid tokens, excluding repayments from MEV bots and the LitePSM mechanism
 * `makerdao_action_repayments_filtered_usd` - Amount of repaid tokens in USD, excluding repayments from MEV bots and the LitePSM mechanism
+
+Sky action metrics (MKR/SKY collateral and USDS debt):
+* `sky_action_deposits` - Amount of deposited MKR/SKY tokens
+* `sky_action_deposits_usd` - Amount of deposited MKR/SKY tokens in USD
+* `sky_action_new_debt` - Amount of borrowed USDS
+* `sky_action_new_debt_usd` - Amount of borrowed USDS in USD
+* `sky_action_repayments` - Amount of repaid USDS
+* `sky_action_repayments_usd` - Amount of repaid USDS in USD
 
 New debt/repayments against collateral metrics:
 * `dai_created` - Amount of DAI created, backed by underlying collateral
@@ -92,6 +100,10 @@ Amount in tokens/USD
 
 Metrics are available for [these assets](<https://api.santiment.net/graphiql?query=%7B%0A%20%20getMetric(metric%3A%20%22makerdao_action_deposits%22)%7B%0A%20%20%20%20metadata%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D>).
 
+Sky action metrics are available for:
+* `sky_action_deposits<_usd>` - `maker` and `sky`
+* `sky_action_new_debt<_usd>` and `sky_action_repayments<_usd>` - `usds`
+
 ---
 
 ### SanAPI
@@ -113,6 +125,35 @@ Action metrics: `makerdao_action_deposits<_usd>`, `makerdao_action_liquidations<
 }
 ```
 
+
+Sky action metrics: `sky_action_deposits<_usd>`, `sky_action_new_debt<_usd>` and
+`sky_action_repayments<_usd>`
+
+```graphql explorer
+{
+  getMetric(metric: "sky_action_deposits_usd"){
+    timeseriesDataJson(
+      slug: "sky"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
+      includeIncompleteData: true
+      interval: "5m")
+  }
+}
+```
+
+```graphql explorer
+{
+  getMetric(metric: "sky_action_new_debt"){
+    timeseriesDataJson(
+      slug: "usds"
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
+      includeIncompleteData: true
+      interval: "1d")
+  }
+}
+```
 
 New debt/repayments against collateral metrics: `dai_created`, `dai_repaid` and `total_dai_created`
 
