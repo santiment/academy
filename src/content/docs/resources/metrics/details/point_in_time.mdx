@@ -1,10 +1,10 @@
 ---
 title: Point-in-Time for Social Metrics
 headline: 'Metrics Details: Point-in-Time for Social Metrics'
-description: 'Explains how Santiment’s point-in-time social metrics preserve immutable historical data to prevent look-ahead bias, including the cutoff rules, computation process, supported sources and metrics, risks, and API versioning required to query them.'
+description: 'Explains how Santiment’s point-in-time social metrics preserve immutable historical data to prevent look-ahead bias, including fast finalization, the inclusion cutoff, the computed_at timestamp, versioned datasets, maintenance announcements, supported sources and metrics, and how to query them.'
 author: Santiment Team
 datePublished: 2026-09-28
-dateModified: 2026-10-01
+dateModified: 2026-12-16
 ---
 
 Point-in-Time (PIT) metrics provide a consistent, **immutable** view of data as it was known at a specific moment in the past. Unlike traditional mutable metrics that may change retroactively, PIT metrics preserve historical data without applying any future knowledge or corrections that emerged later.
@@ -33,12 +33,60 @@ PIT metrics eliminate the impact of such updates by recording and serving data e
 
 ## How We Achieve It
 
-There are many ways to keep metrics stable. Our approach combines two rules:
+There are many ways to keep metrics stable. Our approach combines six elements: fast finalization, a strict inclusion cutoff, delayed fixed-window computation, an explicit finalization timestamp, versioned datasets, and public maintenance announcements.
 
-1. **A 30-minute inclusion cutoff.** We do not include any document that arrives more than 30 minutes after it was published. This prevents late arrivals from altering already-computed history.
-2. **Delayed, fixed-window computation.** We compute metrics every 15 minutes for a 15-minute window, with a delay. For example, at **00:30** we compute metrics for the time range **[00:00, 00:15)**.
+### 1. Fast finalization — 30 minutes instead of 12 hours
+
+We reduced the time it takes for a metric value to become **final** from **12 hours to 30 minutes**. In practice this means that within 30 minutes of a time window closing, the value you receive for that window is the final value — you no longer need to wait out a long settlement period before treating a data point as stable.
+
+| Version                     | When a bar is final                                | Can the value change later? |
+| --------------------------- | -------------------------------------------------- | --------------------------- |
+| `modern:v1` (`"2.0"`)       | Up to ~12 hours after the bar closes               | Yes. Late documents are added for up to 12 hours, and changes to labels or sources can trigger a recalculation of the previous month. |
+| `modern_pit:v1` (`"2.1"`)   | ~15–30 minutes after the 15-minute window closes   | No. Only a maintenance update changes it, and that update is published as a new version (see below). |
+
+If you compare the two versions for the most recent hours, expect the `modern:v1` values to keep changing while the `modern_pit:v1` values stay fixed.
+
+### 2. A 30-minute inclusion cutoff
+
+We do not include any document that arrives more than 30 minutes after it was published. This prevents late arrivals from altering already-computed history.
+
+### 3. Delayed, fixed-window computation
+
+We compute metrics every 15 minutes for a 15-minute window, with a delay. For example, at **00:30** we compute metrics for the time range **[00:00, 00:15)**.
 
 The delay gives us time to collect all documents for the window — even those that arrive a little late — and to run the ML inference models across the full range before the metric is finalized.
+
+Because of this delay, a query that ends at `utc_now` has no data yet for the last ~30 minutes. With a larger interval (for example `1h`), the last bar only covers the windows computed so far. Treat that bar as incomplete until its whole interval has been computed.
+
+### 4. The `computed_at` timestamp
+
+Every data point carries a **`computed_at`** timestamp recording when that metric value was finalized.
+
+This makes mutations visible rather than silent. If a value is ever changed — for example during a maintenance recomputation — its `computed_at` timestamp is updated along with it. By comparing `computed_at` against the timestamp you saw on a previous read, you can tell exactly which data points have been touched since you last pulled them, and which are untouched.
+
+### 5. Versioned datasets
+
+Dataset versions with `_pit` in their name (for example `modern_pit:v1`) are point-in-time versions of the data. See [Social Data Versions](/metrics/details/social-data-versions) for more on the social data versions.
+
+**`modern_pit:v1` is the base version for social data.** It is the version we recommend for PIT use cases, and it is the version that receives new realtime data.
+
+Whenever we perform a **maintenance update** that changes already-published values — a backfill, a corrected recomputation, a methodology change — we do **not** overwrite `modern_pit:v1`. We publish the corrected data as a **new version**, incrementing the patch number: `modern_pit:v1` → `modern_pit:v1.1` → `modern_pit:v1.2`, and so on. Every earlier version remains available and keeps serving the values it was published with.
+
+Together with `computed_at`, this gives you a complete recovery path for the main PIT use case:
+
+1. You notice, via `computed_at`, that a metric value changed during a maintenance update.
+2. If you need the value as it was known **before** that update — for example to reproduce a backtest you ran earlier — you query the **previous version** (`modern_pit:v1` instead of `modern_pit:v1.1`), which still serves the original values.
+3. If you want the **corrected** view, you query the newest version.
+
+### 6. Maintenance announcements
+
+Every maintenance update that produces a new dataset version is announced on [status.santiment.net](https://status.santiment.net/).
+
+> 📬 **We recommend subscribing to notifications there.** If you run systematic strategies on this data, the announcement is your signal to check whether the recomputation touched the ranges your models depend on — and to decide whether to pin to the previous version or move to the corrected one.
+
+## Data History
+
+`modern_pit:v1` has been computed live since **2026-06-15**. History before that date, back to 2021-01-01, was backfilled with the current model, so it was not computed in real time. If your backtest needs values exactly as they were known at the time, only use the range after the live-production start date.
 
 ## Risks
 
@@ -49,7 +97,7 @@ There is always a risk that:
 * the cloud provider has problems,
 * or other unexpected failures occur.
 
-In these cases, we run a historical job to re-scrape documents for the affected time interval and compute the metrics for that source, filling the gap.
+In these cases, we run a historical job to re-scrape documents for the affected time interval and compute the metrics for that source, filling the gap. Such a job is a maintenance update: it produces a new dataset version (e.g. `modern_pit:v1.1`), the affected data points get an updated `computed_at`, and the change is announced on [status.santiment.net](https://status.santiment.net/).
 
 ## Supported List of Sources
 
@@ -63,21 +111,21 @@ In these cases, we run a historical job to re-scrape documents for the affected 
 
 ### Total Metrics
 
-- unique_social_volume_5m
-- unique_social_volume_1h
-- sentiment_positive
-- sentiment_negative
-- sentiment_balance_v2
-- sentiment_balance_v2_1h
-- sentiment_bullish
-- sentiment_neutral
-- sentiment_bearish
+- unique_social_volume_total_5m
+- unique_social_volume_total_1h
+- unique_social_volume_total_1d
+- sentiment_positive_total
+- sentiment_negative_total
+- sentiment_balance_total
+- sentiment_balance_total_v2
+- sentiment_bullish_total
+- sentiment_neutral_total
+- sentiment_bearish_total
 
 ### Separate Source Metrics
 
 - social_volume_twitter
 - unique_social_volume_twitter_5m
-- unique_social_volume_twitter_1h
 - social_volume_twitter_trader
 - social_volume_twitter_kol
 - social_volume_twitter_media
@@ -107,27 +155,23 @@ In these cases, we run a historical job to re-scrape documents for the affected 
 - sentiment_bearish_4chan
 - social_volume_reddit
 - unique_social_volume_reddit_5m
-- unique_social_volume_reddit_1h
 - social_volume_bitcointalk
 - unique_social_volume_bitcointalk_5m
-- unique_social_volume_bitcointalk_1h
 - social_volume_4chan
 - unique_social_volume_4chan_5m
-- unique_social_volume_4chan_1h
 - community_social_volume_reddit
 - sentiment_balance_reddit_v2
-- sentiment_balance_reddit_v2_1h
 - sentiment_balance_twitter_v2
-- sentiment_balance_twitter_v2_1h
 - sentiment_balance_bitcointalk_v2
-- sentiment_balance_bitcointalk_v2_1h
 - sentiment_balance_4chan_v2
-- sentiment_balance_4chan_v2_1h
 
 ## How to Query PIT Metrics
 
-PIT metrics are served under two [social data versions](/metrics/details/social-data-versions),
-depending on whether you need **realtime** or **historical** data:
+**`modern_pit:v1` is the base version for social data** — unless you have a specific reason to do otherwise, this is the version you query.
+
+If you omit `version`, the API returns `original:v1` (`"1.0"`), which is **not** point-in-time. Always pass the version explicitly.
+
+The exception is historical data for source metrics, which is served from `modern:v1`:
 
 | Metric type    | Realtime data   | Historical data |
 | -------------- | --------------- | --------------- |
@@ -141,8 +185,17 @@ depending on whether you need **realtime** or **historical** data:
 * **Source metrics** use `modern_pit:v1` for realtime data, but you must query
   `modern:v1` for historical data.
 
-`modern_pit:v1` requires a paid yearly Business Max plan. See
-[Version Access by Plan](/sanapi/metric-versions#version-access-by-plan).
+### Version names and access
+
+The `version` argument accepts either the dataset name or its short numeric alias. Error messages always use the dataset name.
+
+| Dataset name    | Numeric alias     | Point-in-time | Minimum SanAPI plan              |
+| --------------- | ----------------- | ------------- | -------------------------------- |
+| `original:v1`   | `"1.0"` (default) | No            | The metric's normal access rules |
+| `modern:v1`     | `"2.0"`           | No            | Business Pro or Business Max     |
+| `modern_pit:v1` | `"2.1"`           | Yes           | Business Max, paid yearly        |
+
+If your plan does not include a version, that `getMetric` alias returns `null` and the response includes an error. Other aliases in the same request still return data. See [Version Access by Plan](/sanapi/metric-versions#version-access-by-plan).
 
 Example:
 ```graphql explorer
@@ -167,3 +220,78 @@ Example:
 ```
 
 For the full documentation on versions, see [Metric Versions](/sanapi/metric-versions#finding-versions).
+
+### Finding the start date of a version
+
+`availableSince` depends on the version: without a `version` argument it returns the start date of `original:v1`, not of `modern_pit:v1`. Before a backtest, pass the version you will query. A value of `1970-01-01T00:00:00Z` means that version has no data for the asset.
+
+```graphql explorer
+{
+  original: getMetric(metric: "unique_social_volume_total_1h", version: "original:v1") {
+    availableSince(slug: "bitcoin")
+  }
+  modernPit: getMetric(metric: "unique_social_volume_total_1h", version: "modern_pit:v1") {
+    availableSince(slug: "bitcoin")
+  }
+}
+```
+
+### Reading `computed_at`
+
+Pass `includeComputedAt: true` to return each data point's `computed_at` timestamp. Store it alongside the value on your side: on a later pull, any data point whose `computed_at` has moved forward is a point that was recomputed during a maintenance update.
+
+You can also rename the returned keys with `fields`, and use `lastDatetimeComputedAt` to get the most recent `computed_at` for an asset.
+
+```graphql explorer
+{
+  withComputedAt: getMetric(metric: "social_volume_twitter", version: "modern:v1") {
+    timeseriesDataJson(
+      slug: "bitcoin"
+      from: "utc_now-2h"
+      to: "utc_now"
+      interval: "5m"
+      includeComputedAt: true
+    )
+  }
+  renamedKeys: getMetric(metric: "social_volume_twitter", version: "modern_pit:v1") {
+    timeseriesDataJson(
+      slug: "bitcoin"
+      from: "utc_now-2h"
+      to: "utc_now"
+      interval: "15m"
+      includeComputedAt: true
+      fields: { datetime: "t", value: "v", computedAt: "c" }
+    )
+  }
+  lastComputed: getMetric(metric: "social_volume_twitter", version: "modern_pit:v1") {
+    lastDatetimeComputedAt(slug: "bitcoin")
+  }
+}
+```
+
+### Pinning to a specific dataset version
+
+After a maintenance update, the corrected data is published as a new patch version (`modern_pit:v1.1`, `modern_pit:v1.2`, …) while the previous version keeps serving its original values. Pass the version you want in the same `version` argument:
+
+```graphql
+{
+  original: getMetric(metric: "social_volume_twitter", version: "modern_pit:v1") {
+    timeseriesDataJson(
+      slug: "bitcoin"
+      from: "2026-08-01T00:00:00Z"
+      to: "2026-08-02T00:00:00Z"
+      interval: "5m"
+    )
+  }
+  corrected: getMetric(metric: "social_volume_twitter", version: "modern_pit:v1.1") {
+    timeseriesDataJson(
+      slug: "bitcoin"
+      from: "2026-08-01T00:00:00Z"
+      to: "2026-08-02T00:00:00Z"
+      interval: "5m"
+    )
+  }
+}
+```
+
+Query `modern_pit:v1` to reproduce results exactly as they were computed at the time, or the newest patch version for the corrected view. Watch [status.santiment.net](https://status.santiment.net/) to know when a new version has been published.
