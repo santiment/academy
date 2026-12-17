@@ -3,7 +3,7 @@ title: Transacted Coin Acquisition Cost
 author: Ivan
 description: Track from what price range the coins/tokens moved on a given day were acquired
 datePublished: 2021-11-19
-dateModified: 2021-11-22
+dateModified: 2026-12-17
 ---
 
 ## Definition
@@ -57,6 +57,33 @@ Let's take a look at what prices were acquired at for the bitcoins transacted on
 
 Looking at this data, we conclude that the majority of the bitcoins, around 99.9k or around 87% of all bitcoins transacted, were last moved when the price was higher. This would mean that most of the transactions on that day resulted in a loss.
 
+### All Spent Coins Cost
+
+All Spent Coins Cost applies the same idea to all existing coins/tokens instead
+of only those transacted on a given day. It takes every coin/token that exists
+at a given moment and groups them by the price at which they last moved. In
+other words, it shows the acquisition cost of the whole supply.
+
+For example, on 30 September 2026 the average bitcoin price was \$83,684.07. The
+20.09 million bitcoins that existed at the end of that day were acquired at
+these prices:
+
+| Price range                 | Number of bitcoins |
+| --------------------------- | ------------------ |
+| \$0 - \$24,892.20           | 6,981,479.40       |
+| \$24,892.20 - \$49,784.40   | 2,010,622.89       |
+| \$49,784.40 - \$74,676.60   | 3,777,366.29       |
+| \$74,676.60 - \$83,684.07   | 1,510,471.27       |
+| \$83,684.07 - \$99,568.80   | 3,183,890.09       |
+| \$99,568.80 - \$124,461.00  | 2,627,797.42       |
+| \$124,461.00 - \$149,353.20 | 0                  |
+
+Around 5.81 million bitcoins, or 29% of the total, last moved at a price above
+that day's average, so they were held at a loss. The other 71% were held at a
+profit.
+
+---
+
 ## Access
 
 [Restricted Access](/metrics/details/access#restricted-access)
@@ -77,7 +104,8 @@ Number of coins/tokens per price range
 
 ## Frequency
 
-[Five-Minute Intervals](/metrics/details/frequency#five-minute-frequency)
+- `price_histogram` and `spent_coins_cost` - [Five-Minute Intervals](/metrics/details/frequency#five-minute-frequency)
+- `all_spent_coins_cost` - [Daily Intervals](/metrics/details/frequency#daily-frequency)
 
 ---
 
@@ -89,15 +117,17 @@ Number of coins/tokens per price range
 
 ## Available Assets
 
-Available for [these assets](<https://api.santiment.net/graphiql?query=%7B%0A%20%20getMetric(metric%3A%20%22price_histogram%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
+Transacted Coin Acquisition Cost is available for [these assets](<https://api.santiment.net/graphiql?query=%7B%0A%20%20getMetric(metric%3A%20%22price_histogram%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
+
+All Spent Coins Cost is available for [these assets](<https://api.santiment.net/graphiql?query=%7B%0A%20%20getMetric(metric%3A%20%22all_spent_coins_cost%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
 
 ---
 
 ## SanAPI
 
-Available under `price_histogram` and `spent_coins_cost` metric names. Both metrics return exactly the same data.
+Transacted Coin Acquisition Cost is available under the `price_histogram` and `spent_coins_cost` metric names. Both metrics return exactly the same data.
 
-```graphql
+```graphql explorer
 {
   getMetric(metric: "spent_coins_cost") {
     histogramData(
@@ -120,4 +150,42 @@ Available under `price_histogram` and `spent_coins_cost` metric names. Both metr
 }
 ```
 
-**[Run in Explorer](<https://api.santiment.net/graphiql?variables=&query=%7B%0A%20%20getMetric(metric%3A%20%22price_histogram%22)%20%7B%0A%20%20%20%20histogramData(%0A%20%20%20%20%20%20slug%3A%20%22santiment%22%0A%20%20%20%20%20%20from%3A%20%222020-04-07T00%3A00%3A00Z%22%0A%20%20%20%20%20%20to%3A%20%222020-04-08T00%3A00%3A00Z%22%0A%20%20%20%20%20%20interval%3A%20%221d%22%0A%20%20%20%20%20%20limit%3A%2010%0A%20%20%20%20)%20%7B%0A%20%20%20%20%20%20values%20%7B%0A%20%20%20%20%20%20%20%20...%20on%20FloatRangeFloatValueList%20%7B%0A%20%20%20%20%20%20%20%20%20%20data%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20range%0A%20%20%20%20%20%20%20%20%20%20%20%20value%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D>)**
+All Spent Coins Cost is available under the `all_spent_coins_cost` metric name.
+
+```graphql explorer
+{
+  getMetric(metric: "all_spent_coins_cost") {
+    histogramData(
+      slug: "bitcoin"
+      to: "2026-10-01T00:00:00Z"
+      interval: "1d"
+      limit: 20
+    ) {
+      values {
+        ... on FloatRangeFloatValueList {
+          data {
+            range
+            value
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+In the response, `range` is a price range in USD and `value` is the number of
+coins/tokens that last moved at a price in that range. The parameters work as
+follows:
+
+- `to` - The moment for which the supply is analyzed. All coin movements before
+  it are included.
+- `from` - Optional. It does not filter out any coins. It only changes the price
+  at which one of the ranges is split in two. With `from`, this is the average
+  price between `from` and `to`. Without it, this is the average price over the
+  asset's whole history. To split the ranges at the price of the last day, as in
+  the example above, set `from` to one day before `to`.
+- `interval` - The length of the periods over which the acquisition price is
+  averaged. It is rounded down to whole days, with a minimum of `1d`.
+- `limit` - The number of price ranges, before one of them is split in two. The
+  default is 20.
