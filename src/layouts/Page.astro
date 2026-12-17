@@ -11,7 +11,6 @@ import Nav from '$components/layout/Nav.svelte'
 
 import GoogleAnalytics from '$modules/analytics/components/GoogleAnalytics.astro'
 import Intercom from '$modules/support/components/Intercom.astro'
-import FirstPromoter from '$modules/analytics/components/FirstPromoter.astro'
 
 type Props = {
   sidebarData?: TSidebarSection[]
@@ -61,7 +60,6 @@ const { sidebarData } = Astro.props
       import.meta.env.PROD && (
         <>
           <GoogleAnalytics id="G-PKLZXRDVCL" />
-          <FirstPromoter id="ks4svmdl" />
           <Intercom />
         </>
       )
