@@ -91,10 +91,11 @@ for each plan in [this article](/products-and-plans/sanapi-plans).
 Rate limits are applied on a **per minute**, **per hour** and **per month**
 basis, with all dates and times set to the UTC timezone.
 
-The refreshment of these limits occurs **at the start of the next minute, hour,
-or month**. This means that regardless of when the subscription was created,
-the count of API calls will reset at the start of the next month, specifically
-at 00:00:00 UTC on the 1st of the month.
+The per-minute and per-hour limits refresh **at the start of the next minute
+or hour**. The monthly count of API calls resets **on the date your
+subscription started**, not on the 1st of the calendar month. For example, if
+your subscription started on the 15th, your monthly count resets on the 15th of
+each month.
 
 ## How to Determine If You Are Being Rate Limited?
 
