@@ -1,0 +1,107 @@
+---
+title: Liveliness
+author: Filip
+description: The ratio of all coin age ever consumed to all coin age ever accumulated on a given blockchain
+datePublished: 2026-12-23
+dateModified: 2026-12-23
+---
+
+
+## Definition
+
+Liveliness shows how much of all the coin age that has accumulated on a blockchain has already been
+spent. Coin age is assigned to each coin/token according to the
+**[coin-age model](/metrics/details/stack-coin-age-model)** and is defined as the # of days
+held in current wallet.
+
+Every day a coin is held it gains age. When it moves, its age is consumed (destroyed), as measured by
+[Age Consumed](/metrics/age-consumed). Liveliness compares two quantities:
+
+- **Cumulative Age Consumed** - The sum of the daily Age Consumed values over the whole history of the asset.
+  It is the coin age that has already been spent.
+- **Total Age** - The total coin age currently held: [Mean Coin Age](/metrics/mean-coin-age) multiplied by
+  the circulating supply. It is the coin age that has not been spent yet.
+
+$$
+\text{Liveliness} = \frac{\text{Cumulative Age Consumed}}{\text{Cumulative Age Consumed} + \text{Total Age}}
+$$
+
+The value is always between 0 and 1:
+
+- **Rising Liveliness** - Coin age is consumed faster than it accumulates. Long-held coins are being moved,
+  which often happens when long-term holders take profit or distribute their holdings.
+- **Falling Liveliness** - Coin age accumulates faster than it is consumed. Coins stay in their wallets,
+  which points to holding and accumulation.
+
+Both parts of the formula are cumulative, so Liveliness changes slowly. Its direction over weeks or months
+says more than its value on a single day.
+
+### Example
+
+Given there are 100 tokens in existence:
+
+- Over the history of the token, 3,000 coin-days have been consumed
+- The tokens that exist now have a mean age of 70 days, so they hold 70 × 100 = 7,000 coin-days
+
+then Liveliness is:
+
+$$
+\frac{3000}{3000 + 7000} = 0.3
+$$
+
+---
+
+## Access
+
+[Restricted Access](/metrics/details/access#restricted-access)
+
+---
+
+## Measuring Unit
+
+Ratio between 0 and 1
+
+---
+
+## Data Type
+
+[Timeseries Data](/metrics/details/data-type#timeseries-data)
+
+---
+
+## Frequency
+
+[Daily Intervals](/metrics/details/frequency#daily-frequency)
+
+---
+
+## Latency
+
+[On-Chain Latency](/metrics/details/latency#on-chain-latency)
+
+---
+
+## Available Assets
+
+Available for [these assets](<https://api.santiment.net/graphiql?query=%7B%0A%20%20getMetric(metric%3A%20%22stack_liveliness%22)%20%7B%0A%20%20%20%20metadata%20%7B%0A%20%20%20%20%20%20availableSlugs%0A%20%20%20%20%7D%0A%20%20%7D%0A%7D%0A>)
+
+---
+
+## SanAPI
+
+Available under the `stack_liveliness` name.
+
+```graphql explorer
+{
+  getMetric(metric: "stack_liveliness") {
+    timeseriesDataJson(
+      selector: {
+        slug: "bitcoin"
+      }
+      from: "2026-11-01T00:00:00Z"
+      to: "2026-11-07T00:00:00Z"
+      interval: "1d"
+    )
+  }
+}
+```
