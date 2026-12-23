@@ -1,0 +1,87 @@
+---
+title: Bitcoin Dominance
+author: Filip
+description: Bitcoin's share of the total crypto market capitalization
+datePublished: 2026-12-23
+dateModified: 2026-12-23
+---
+
+## Definition
+
+Bitcoin Dominance (`bitcoin_dominance`) is Bitcoin's share, in percent, of the combined
+market capitalization of all assets tracked by Santiment. It is computed once per day:
+
+```
+bitcoin_dominance = BTC marketcap / (BTC marketcap + marketcap of all other assets) * 100
+```
+
+The market capitalization of each asset is its daily closing price in USD multiplied by its
+total supply. Because of this, the value can differ from Bitcoin dominance figures on other
+sites, which often use circulating supply and a different list of assets.
+
+To keep bad data out of the calculation, an asset is left out on a given day if its market
+capitalization is above $1 trillion or is at least 85% of Bitcoin's market capitalization.
+
+Values are rounded to two decimal places.
+
+### How to read it
+
+A rising Bitcoin dominance means Bitcoin is gaining value faster than the rest of the market
+(or losing value more slowly). A falling Bitcoin dominance means capital is moving into
+altcoins, a pattern often linked to an "altcoin season".
+
+For the market capitalization of the altcoin market itself, see `total_market_2` (TOTAL2)
+and `total_market_3` (TOTAL3) in [Daily Aggregated Financial Metrics](/metrics/daily-aggregated-financial-metrics).
+
+---
+
+## Access
+
+[Free Access](/metrics/details/access#free-access)
+
+---
+
+## Measuring Unit
+
+Percent (%)
+
+---
+
+## Data Type
+
+[Timeseries Data](/metrics/details/data-type#timeseries-data)
+
+---
+
+## Frequency
+
+[Daily Intervals](/metrics/details/frequency#daily-frequency)
+
+---
+
+## Latency
+
+[Daily Metrics Latency](/metrics/details/latency#daily-metrics-latency)
+
+---
+
+## Available Assets
+
+Available for `bitcoin`
+
+---
+
+## SanAPI
+
+```graphql explorer
+{
+  getMetric(metric: "bitcoin_dominance") {
+    timeseriesDataJson(
+      slug: "bitcoin"
+      from: "2020-04-01T00:00:00Z"
+      to: "2020-04-07T00:00:00Z"
+      interval: "1d"
+    )
+  }
+}
+```
